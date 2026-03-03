@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Isometric Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-locked">
+    <div id="auth-overlay">
+        <form id="login-form" autocomplete="on">
+            <h2>Login To Play</h2>
+            <label for="login-email">Email</label>
+            <input id="login-email" name="email" type="email" required>
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" required>
+            <div class="auth-actions">
+                <button id="login-submit" type="submit">Log In</button>
+                <button id="signup-submit" type="button">Sign Up</button>
+            </div>
+            <p id="login-status" aria-live="polite"></p>
+        </form>
+    </div>
+
+    <!-- Resource Bar (top-right) -->
+    <div id="resource-bar">
+        <div class="resource gold">
+            <div class="resource-bar-container">
+                <div class="resource-bar-fill" id="gold-bar"></div>
+                <span class="resource-value" id="gold-amount">0</span>
+            </div>
+            <img src="image/g.png" alt="Gold" class="resource-icon-img">
+        </div>
+        <div class="resource elixir">
+            <div class="resource-bar-container">
+                <div class="resource-bar-fill" id="elixir-bar"></div>
+                <span class="resource-value" id="elixir-amount">0</span>
+            </div>
+            <img src="image/foodmarket.png" alt="Elixir" class="resource-icon-img">
+        </div>
+    </div>
+
+    <!-- Game Grid Container -->
+    <div id="game-grid"></div>
+
+    <div id="action-toolbar">
+        <button id="shop-btn" class="action-icon-btn" type="button" title="Shop">
+            <span class="action-icon" aria-hidden="true">🛒</span>
+            <span class="action-label">Shop</span>
+        </button>
+        <button id="attack-btn" class="action-icon-btn" type="button" title="Attack">
+            <span class="action-icon" aria-hidden="true">⚔</span>
+            <span class="action-label">Attack</span>
+        </button>
+    </div>
+
+    <!-- Building Selection Modal -->
+    <div id="building-modal">
+        <h3>Select Building</h3>
+        <div class="building-option" id="btn-town-hall">
+            <img src="image/newbuild.png" alt="Town Hall">
+            <div>Town Hall</div>
+        </div>
+        <div class="building-option" id="btn-gold-mine">
+            <img src="image/statute.png" alt="Gold Mine">
+            <div>Gold Mine</div>
+        </div>
+    </div>
+
+    <!-- Templates -->
+    <template id="health-bar-template">
+        <div class="health-bar"><div class="health-bar-inner"></div></div>
+    </template>
+
+    <!-- Main Entry Point: Note type="module" -->
+    <script type="module" src="script.js"></script>
+</body>
+</html>

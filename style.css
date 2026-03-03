@@ -1,0 +1,1230 @@
+  /* --- 1. General & Layout --- */
+        :root {
+            --grid-size: 15;
+            --cell-size: 90px;
+            --border-color: #555;
+            --grid-bg: #2a2a2a;
+            --cell-bg: #3a3a3a;
+            --gold-color: #ffd700;
+            --elixir-color: #e040fb;
+            --health-high: #4caf50;
+            --health-low: #f44336;
+            --panel-bg: #1e1e1e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #eee;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            justify-content: flex-start;
+            margin: 0;
+            overflow-x: auto; /* Enable horizontal scrolling for small screens */
+            overflow-y: auto; /* Enable vertical scrolling */
+        }
+
+        #auth-overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at top, #263238, #101417 70%);
+            z-index: 4000;
+            padding: 20px;
+        }
+
+        #login-form {
+            width: min(420px, 100%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid #4f5b62;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        }
+
+        #login-form h2 {
+            margin: 0 0 8px;
+            text-align: center;
+            color: #f5f5f5;
+        }
+
+        #login-form label {
+            font-size: 0.9rem;
+            color: #cfd8dc;
+        }
+
+        #login-form input {
+            background: #1b2328;
+            color: #fff;
+            border: 1px solid #55646e;
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-size: 1rem;
+        }
+
+        #login-form button {
+            margin-top: 8px;
+            border: none;
+            border-radius: 6px;
+            background: #22a447;
+            color: #fff;
+            font-weight: 600;
+            padding: 10px 14px;
+            cursor: pointer;
+        }
+
+        #login-form button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .auth-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        #signup-submit {
+            background: #2d6cdf;
+        }
+
+        #login-status {
+            margin: 4px 0 0;
+            min-height: 1.2em;
+            font-size: 0.9rem;
+            color: #ffd54f;
+        }
+
+        body:not(.auth-locked) #auth-overlay {
+            display: none;
+        }
+
+        body.auth-locked #resource-bar,
+        body.auth-locked #game-grid,
+        body.auth-locked #action-toolbar,
+        body.auth-locked #building-modal,
+        body.auth-locked #player-profile,
+        body.auth-locked #chat-container,
+        body.auth-locked #barracks-modal {
+            display: none !important;
+        }
+
+        /* --- 3. Game Grid & Cells --- */
+        #game-grid {
+            width: calc(var(--grid-size) * var(--cell-size));
+            height: calc(var(--grid-size) * var(--cell-size));
+            position: relative; /* Changed to relative */
+            margin-top: 0px; /* Ensure the grid sticks to the top */
+            margin-left: auto; margin-right: auto; /* Center horizontally */
+        }
+
+
+        .grid-cell {
+            position: absolute;
+            width: var(--cell-size);
+            height: calc(var(--cell-size) / 2);
+            /* Add your grass texture here */
+            background-image: url('image/tilesbush.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            box-sizing: border-box;
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            transform: scale(1.0);
+        }
+
+        .grid-cell-edge {
+            /* Add your edge texture here */
+            background-image: url('image/sidebush.png');
+            background-size: 150%; /* Adjust for scaling to keep texture size consistent */
+            transform: scale(1.1); /* Scale the element to make it overflow */
+            z-index: 50; /* Ensure it renders on top of its neighbors */
+        }
+
+        .grid-cell.buildable:hover {
+            background-color: #4caf4f3a;
+            cursor: pointer;
+        }
+
+        .grid-cell.highlight {
+            filter: brightness(1.2);
+            cursor: pointer;
+        }
+
+        .grid-cell.selected {
+            /* This will layer on top of the background image */
+            /* A filter is used to make the image itself brighter */
+            filter: brightness(1.4);
+            z-index: 100 !important; /* Ensure it pops on top */
+        }
+
+        /* --- 4. Buildings, Enemies & Projectiles --- */
+        .building, .enemy, .rock {
+            position: absolute;
+            width: var(--cell-size);
+            height: var(--cell-size);
+            box-sizing: border-box;
+            background-size: 90%;
+            background-position: bottom center;
+            background-repeat: no-repeat;
+            transition: transform 0.1s;
+            overflow: visible;
+            filter: drop-shadow(1px 1px 1px rgba(0, 0, 0, 0.5));
+        }
+
+        .town-hall { 
+            background-image: url('image/hall.png');
+            background-size: 600% 600%;
+            background-position: 0 0;
+             image-rendering: pixelated;
+            animation: town-hall-anim 3s step-end infinite;
+            transform: scale(1.1) translateY(-4%)  translateX(-10%);;
+          
+        }
+        .gold-mine {
+            background-image: url('image/crafttent.png');
+            transform: scale(0.8) translateY(0%);
+            image-rendering: pixelated;
+            background-size: contain;
+        }
+        .food-market {
+            background-image: url('image/foodtent.png');
+            transform: scale(0.8) translateY(0%);
+            image-rendering: pixelated;
+            background-size: contain;
+        }
+        .villager-house {
+            background-image: url('image/villagertents.png');
+            transform: scale(0.8) translateY(10%);
+            image-rendering: pixelated;
+            background-size: contain;
+        }
+        .campfire {
+            background-image: url('image/campfire.png');
+            transform: scale(0.4) translateY(20%);
+            filter: drop-shadow(1px 1px 4px #ffc107);
+            animation: flicker 2.5s infinite linear;
+            
+        }
+        .barracks {
+            background-image: url('image/barrackstent.png');
+            transform: scale(0.8) translateY(10%);
+            image-rendering: pixelated;
+            background-size: contain;
+          
+        }
+        .defense-tower {
+            background-image: url('image/defense.png');
+            background-size: contain; /* Ensures the entire image fits */
+            transform: scale(0.8) translateY(0%); 
+            image-rendering: pixelated;
+            background-size: contain;/* Adjusted for better fit and appearance */
+         
+        }
+        .enemy { background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="%234caf50" stroke="%23000" stroke-width="3"/><circle cx="40" cy="40" r="5" fill="red"/><circle cx="60" cy="40" r="5" fill="red"/></svg>'); }
+        .rock { background-image: url(''); background-size: 100%; background-position: bottom center; }
+
+        .projectile {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: #ffeb3b;
+            border-radius: 50%;
+            box-shadow: 0 0 5px #ffeb3b;
+            transition: all 0.2s linear; /* All properties for smooth movement */
+        }
+
+        .coin-indicator {
+            position: absolute;
+            top: 20%;
+            left: 45%;
+            width: 20px;
+            height: 20px;
+            background-color: #ffd700; /* gold */
+            border-radius: 50%;
+            border: 2px solid #b8860b; /* darkgoldenrod */
+            z-index: 10;
+            pointer-events: none;
+            animation: bounce-coin 1.5s ease-in-out infinite;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.4);
+        }
+
+        .elixir-indicator {
+            position: absolute;
+            top: 20%;
+            left: 45%;
+            width: 20px;
+            height: 20px;
+            background-color: #e040fb; /* elixir pink/purple */
+            border-radius: 50%;
+            border: 2px solid #4a148c;
+            z-index: 10;
+            pointer-events: none;
+            animation: bounce-coin 1.5s ease-in-out infinite;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.4);
+        }
+
+        .gold-vein .coin-indicator {
+            /* Adjust position for the thorn rock sprite */
+            top: 10%;
+            left: 40%;
+        }
+
+        @keyframes bounce-coin {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; transform: scale(0.4) translateY(20%); }
+            50% { opacity: 0.9; transform: scale(0.42) translateY(18%); filter: drop-shadow(1px 1px 6px #ffc107); }
+        }
+
+        /* --- 5. Health Bars & Animations --- */
+        .health-bar {
+            position: absolute;
+            bottom: -8px;
+            left: 5%;
+            width: 90%;
+            height: 6px;
+            background-color: #555;
+            border: 1px solid #111;
+            border-radius: 3px;
+        }
+
+        .health-bar-inner {
+            height: 100%;
+            background-color: var(--health-high);
+            border-radius: 2px;
+            transition: width 0.2s;
+        }
+        
+        .damaged {
+            animation: flash-red 0.2s;
+        }
+
+        @keyframes flash-red {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(2) drop-shadow(0 0 3px red); }
+            100% { filter: brightness(1); }
+        }
+
+        /* --- Villagers --- */
+        .villager {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            /* Replace with your sprite sheet path */
+            background-image: url('image/vila.png'); 
+            background-repeat: no-repeat;
+            /* Set the total size of the sprite sheet to match the animation steps. */
+            background-size: 144px 144px; /* 6 cols (144px), 6 rows (144px) */
+            /* background-size: cover; */ /* Removed so the sprite sheet isn't squashed */
+            pointer-events: none;
+            transition: transform 0.2s; /* Smooth facing flip */
+            /* Default to idle frame */
+            background-position: 0px 0px;
+        }
+
+        .villager.front {
+            /* The sprite sheet for walking towards the camera (front) */
+            background-image: url('image/frontvillager.png');
+        }
+
+        .villager.walking {
+            /* Only animate when moving */
+            animation: walk-cycle 1.5s step-end infinite;
+        }
+
+        /*
+         * Animates a 6x6 sprite sheet (36 frames). Assumes each frame is 24px x 24px.
+         * The animation steps through 36 frames, row by row.
+        */
+        @keyframes walk-cycle {
+            0.00%   { background-position: 0px 0px; }
+            2.78%   { background-position: -24px 0px; }
+            5.56%   { background-position: -48px 0px; }
+            8.33%   { background-position: -72px 0px; }
+            11.11%  { background-position: -96px 0px; }
+            13.89%  { background-position: -120px 0px; }
+            16.67%  { background-position: 0px -24px; }
+            19.44%  { background-position: -24px -24px; }
+            22.22%  { background-position: -48px -24px; }
+            25.00%  { background-position: -72px -24px; }
+            27.78%  { background-position: -96px -24px; }
+            30.56%  { background-position: -120px -24px; }
+            33.33%  { background-position: 0px -48px; }
+            36.11%  { background-position: -24px -48px; }
+            38.89%  { background-position: -48px -48px; }
+            41.67%  { background-position: -72px -48px; }
+            44.44%  { background-position: -96px -48px; }
+            47.22%  { background-position: -120px -48px; }
+            50.00%  { background-position: 0px -72px; }
+            52.78%  { background-position: -24px -72px; }
+            55.56%  { background-position: -48px -72px; }
+            58.33%  { background-position: -72px -72px; }
+            61.11%  { background-position: -96px -72px; }
+            63.89%  { background-position: -120px -72px; }
+            66.67%  { background-position: 0px -96px; }
+            69.44%  { background-position: -24px -96px; }
+            72.22%  { background-position: -48px -96px; }
+            75.00%  { background-position: -72px -96px; }
+            77.78%  { background-position: -96px -96px; }
+            80.56%  { background-position: -120px -96px; }
+            83.33%  { background-position: 0px -120px; }
+            86.11%  { background-position: -24px -120px; }
+            88.89%  { background-position: -48px -120px; }
+            91.67%  { background-position: -72px -120px; }
+            94.44%  { background-position: -96px -120px; }
+            97.22%  { background-position: -120px -120px; }
+        }
+
+        @keyframes town-hall-anim {
+            0.00%   { background-position: 0% 0%; }
+            2.78%   { background-position: 20% 0%; }
+            5.56%   { background-position: 40% 0%; }
+            8.33%   { background-position: 60% 0%; }
+            11.11%  { background-position: 80% 0%; }
+            13.89%  { background-position: 100% 0%; }
+            16.67%  { background-position: 0% 20%; }
+            19.44%  { background-position: 20% 20%; }
+            22.22%  { background-position: 40% 20%; }
+            25.00%  { background-position: 60% 20%; }
+            27.78%  { background-position: 80% 20%; }
+            30.56%  { background-position: 100% 20%; }
+            33.33%  { background-position: 0% 40%; }
+            36.11%  { background-position: 20% 40%; }
+            38.89%  { background-position: 40% 40%; }
+            41.67%  { background-position: 60% 40%; }
+            44.44%  { background-position: 80% 40%; }
+            47.22%  { background-position: 100% 40%; }
+            50.00%  { background-position: 0% 60%; }
+            52.78%  { background-position: 20% 60%; }
+            55.56%  { background-position: 40% 60%; }
+            58.33%  { background-position: 60% 60%; }
+            61.11%  { background-position: 80% 60%; }
+            63.89%  { background-position: 100% 60%; }
+            66.67%  { background-position: 0% 80%; }
+            69.44%  { background-position: 20% 80%; }
+            72.22%  { background-position: 40% 80%; }
+            75.00%  { background-position: 60% 80%; }
+            77.78%  { background-position: 80% 80%; }
+            80.56%  { background-position: 100% 80%; }
+            83.33%  { background-position: 0% 100%; }
+            86.11%  { background-position: 20% 100%; }
+            88.89%  { background-position: 40% 100%; }
+            91.67%  { background-position: 60% 100%; }
+            94.44%  { background-position: 80% 100%; }
+            97.22%  { background-position: 100% 100%; }
+        }
+
+
+        /* --- 6. Building Selection Modal --- */
+        #building-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #1f1f1f;
+            padding: 10px;
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            z-index: 1000;
+            box-shadow: none;
+            text-align: left;
+            width: min(340px, 92vw);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        #building-modal h3 {
+            margin-top: 0;
+            color: #eee;
+        }
+
+        .building-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            margin: 0;
+            padding: 8px 6px;
+            background-color: #2a2a2a;
+            border: 1px solid #4a4a4a;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #fff;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .building-option:hover {
+            background-color: #343434;
+        }
+        .building-option img {
+            width: 34px;
+            height: 34px;
+            display: block;
+            margin: 0;
+        }
+
+        /* --- 7. Player Profile UI --- */
+        #player-profile {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            background: rgba(20, 20, 20, 0.9);
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid #3a3a3a;
+            box-shadow: none;
+            z-index: 2000;
+            backdrop-filter: none;
+        }
+
+        #signout-btn {
+            margin-left: 0;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            border: 1px solid #525252;
+            background: #2a2a2a;
+            color: #fff;
+            border-radius: 3px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #signout-btn:hover {
+            background: #343434;
+        }
+
+        #signout-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* chat styles - container always visible */
+        /* (toggle button removed) */
+
+        #chat-container {
+            position: fixed;
+            right: 14px;
+            bottom: 14px;
+            width: 260px;
+            max-height: 180px;
+            background: rgba(20, 20, 20, 0.92);
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 2000;
+            box-shadow: none;
+        }
+
+        /* styled reopen button (appears when chat is closed) */
+        #chat-icon-button {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, #2b2b2b, #1a1a1a);
+            border: 2px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+            z-index: 2000;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        #chat-icon-button .chat-icon-symbol { font-size: 20px; color: #e6f0ff; font-style: normal; }
+        #chat-icon-button:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 10px 22px rgba(0,0,0,0.7); }
+        .chat-badge { position: absolute; top: 6px; right: 6px; background: #ff4d4f; color:#fff; font-size:11px; padding:2px 6px; border-radius:10px; display:none }
+
+        #chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #2a2a2a;
+            padding: 3px 6px;
+            font-size: 11px;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        #chat-header #chat-close {
+            background: transparent;
+            border: none;
+            color: #aaa;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        #chat-header #chat-close:hover { color: #fff; }
+
+        #chat-messages {
+            flex: 1;
+            padding: 4px;
+            font-size: 10px;
+            color: #ddd;
+            overflow-y: auto;
+        }
+        .chat-line-self { color: #aaf; }
+        .chat-line-other { color: #fff; }
+
+        #chat-input-wrapper {
+            display: flex;
+            border-top: 1px solid #3a3a3a;
+        }
+        #chat-input {
+            flex: 1;
+            border: none;
+            padding: 4px 6px;
+            font-size: 10px;
+            background: #222;
+            color: #eee;
+            outline: none;
+        }
+        #chat-send {
+            background: #2f2f2f;
+            border: 0;
+            color: #eee;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        #chat-send:hover { background: #555; }
+
+        #action-toolbar {
+            position: fixed;
+            left: 14px;
+            bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 2000;
+        }
+
+        .action-icon-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            width: 56px;
+            height: 56px;
+            border: 1px solid #3a3a3a;
+            background: rgba(20, 20, 20, 0.92);
+            color: #f5f8fa;
+            border-radius: 4px;
+            padding: 4px;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+        .action-icon-btn:hover {
+            background: rgba(44, 44, 44, 0.95);
+        }
+
+        .action-icon {
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .action-label {
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 0;
+        }
+
+        #chat-messages {
+            flex: 1;
+            padding: 4px;
+            font-size: 12px;
+            color: #ddd;
+            overflow-y: auto;
+        }
+        #chat-input {
+            border: none;
+            border-top: 1px solid #666;
+            padding: 4px;
+            font-size: 12px;
+            background: #222;
+            color: #eee;
+            outline: none;
+        }
+
+        /* Resource bar at top right */
+        #resource-bar {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            z-index: 2000;
+        }
+
+        .resource {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0;
+        }
+
+        .resource-bar-container {
+            width: 150px;
+            height: 14px;
+            background: #1f1f1f;
+            border: 1px solid #3a3a3a;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .resource-bar-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            background: var(--gold-color);
+            width: 0%;
+            transition: width 0.2s linear;
+            border-radius: 0;
+            z-index: 1;
+        }
+
+        .resource.elixir .resource-bar-fill {
+            background: var(--elixir-color);
+        }
+
+        .resource-value {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            color: #fff;
+            font-weight: 700;
+            font-size: 10px;
+            text-shadow: none;
+            pointer-events: none;
+        }
+
+        .resource-icon-img {
+            height: 14px;
+            width: 14px;
+            object-fit: contain;
+            opacity: 1;
+        }
+
+        #level-icon {
+            width: 24px;
+            height: 24px;
+            background: #2b2b2b;
+            border: 1px solid #4a4a4a;
+            border-radius: 3px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: none;
+            box-shadow: none;
+            margin-right: 6px;
+            z-index: 2;
+        }
+
+        #player-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin-left: 2px;
+        }
+
+        #player-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #f2f2f2;
+            margin: 0 0 2px 0;
+            text-shadow: none;
+            letter-spacing: 0;
+        }
+
+        #xp-bar-container {
+            width: 110px;
+            height: 8px;
+            background-color: #1f1f1f;
+            border-radius: 2px;
+            border: 1px solid #3a3a3a;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #xp-bar-fill {
+            width: 45%; /* Example progress */
+            height: 100%;
+            background: #79b75e;
+            box-shadow: none;
+        }
+
+        /* --- 8. Barracks Modal --- */
+        #barracks-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1f1f1f;
+            padding: 0;
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            z-index: 2000;
+            color: #eee;
+            width: min(560px, 94vw);
+            max-height: 82vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: none;
+        }
+
+        .barracks-header {
+            background: #2a2a2a;
+            padding: 6px 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #3a3a3a;
+            flex-shrink: 0;
+        }
+
+        .barracks-title {
+            margin: 0;
+            color: #f0f0f0;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .barracks-close-btn {
+            background: #2a2a2a;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 3px;
+            width: 22px;
+            height: 22px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .barracks-close-btn:hover {
+            background: #343434;
+        }
+
+        /* Main Content Layout */
+        .barracks-content-container {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 180px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .barracks-troops-container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 8px;
+            overflow-y: auto;
+            border-right: 1px solid #3a3a3a;
+        }
+
+        .barracks-troops-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .barracks-troops-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .barracks-troops-container::-webkit-scrollbar-thumb {
+            background: #666;
+            border-radius: 3px;
+        }
+
+        .barracks-troops-container::-webkit-scrollbar-thumb:hover {
+            background: #888;
+        }
+
+        /* Troop Card - Horizontal Layout */
+        .troop-card {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+            position: relative;
+        }
+
+        .troop-card:hover,
+        .troop-card.card-hover {
+            background: #343434;
+            border-color: #5a5a5a;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .troop-card.training-started {
+            animation: card-pulse 0.4s ease-out;
+        }
+
+        @keyframes card-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .troop-card-left {
+            flex-shrink: 0;
+        }
+
+        .troop-icon-wrapper {
+            width: 32px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .troop-icon {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+
+        .troop-card-middle {
+            flex: 1;
+            min-width: 90px;
+        }
+
+        .troop-name {
+            margin: 0 0 2px 0;
+            font-size: 11px;
+            color: #f0f0f0;
+            font-weight: 700;
+        }
+
+        .troop-stats-display {
+            display: flex;
+            gap: 6px;
+            font-size: 10px;
+            color: #aaa;
+            margin-bottom: 2px;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1px 4px;
+            border-radius: 2px;
+        }
+
+        .troop-cost-display {
+            display: flex;
+            gap: 4px;
+            font-size: 10px;
+        }
+
+        .cost-gold {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .cost-elixir {
+            color: #e040fb;
+            font-weight: bold;
+        }
+
+        .troop-card-right {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .training-time-display {
+            font-size: 10px;
+            color: #9ecbff;
+            white-space: nowrap;
+        }
+
+        .train-btn {
+            padding: 3px 8px;
+            background: #2f7d49;
+            color: white;
+            border: 1px solid #4d9e67;
+            border-radius: 3px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .train-btn:hover {
+            background: #3d8f59;
+            box-shadow: none;
+        }
+
+        .train-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Right Info Section */
+        .barracks-info-container {
+            width: 180px;
+            padding: 8px 12px 8px 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+
+        .barracks-info-container::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .barracks-info-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .barracks-info-container::-webkit-scrollbar-thumb {
+            background: #666;
+            border-radius: 2px;
+        }
+
+        .info-label {
+            font-size: 10px;
+            color: #f0f0f0;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 3px;
+            margin-bottom: 3px;
+        }
+
+        .current-training-section {
+            flex-shrink: 0;
+        }
+
+        .current-training-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 6px;
+            border-radius: 3px;
+            border: 1px solid #444;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .current-troop-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .current-troop-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .training-details {
+            flex: 1;
+        }
+
+        .training-progress-container {
+            width: 100%;
+            height: 8px;
+            background: #111;
+            border-radius: 2px;
+            margin-bottom: 2px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .training-progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #00d084;
+            transition: width 0.1s linear;
+        }
+
+        .training-timer {
+            font-size: 10px;
+            font-weight: 700;
+            color: #4caf50;
+            text-align: center;
+        }
+
+        .queue-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .training-queue-display {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+            overflow-y: auto;
+            padding: 4px;
+            margin-right: 2px;
+            box-sizing: border-box;
+        }
+
+        .training-queue-display::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .training-queue-display::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .training-queue-display::-webkit-scrollbar-thumb {
+            background: #666;
+            border-radius: 2px;
+        }
+
+        .empty-queue {
+            text-align: center;
+            color: #666;
+            padding: 8px;
+            font-size: 0.65em;
+        }
+
+        .queue-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(212, 175, 55, 0.1);
+            padding: 4px;
+            margin-bottom: 3px;
+            border-radius: 3px;
+            border: 1px solid #444;
+            font-size: 0.6em;
+            transition: all 0.2s;
+        }
+
+        .queue-item:hover {
+            background: rgba(212, 175, 55, 0.15);
+            border-color: #d4af37;
+        }
+
+        .queue-item.queue-item-current {
+            background: rgba(0, 208, 132, 0.15);
+            border-color: #00d084;
+            box-shadow: none;
+        }
+
+        .queue-position {
+            background: #d4af37;
+            color: #1a1a2e;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.55em;
+            flex-shrink: 0;
+        }
+
+        .queue-icon {
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .queue-troop-name {
+            flex: 1;
+            color: #d4af37;
+            font-weight: bold;
+        }
+
+        .queue-time {
+            color: #64b5f6;
+            font-size: 0.55em;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 720px) {
+            #barracks-modal {
+                width: 94vw;
+                max-height: 86vh;
+            }
+
+            .barracks-content-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: minmax(0, 1fr) auto;
+            }
+
+            .barracks-troops-container {
+                border-right: none;
+                border-bottom: 1px solid #3a3a3a;
+                max-height: 42vh;
+            }
+
+            .barracks-info-container {
+                width: auto;
+                max-height: 28vh;
+                padding-right: 8px;
+            }
+        }
+
+
+        .warrior {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background-image: url('image/archer.png'); /* Placeholder */
+            background-size: contain;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            z-index: 100;
+        }
